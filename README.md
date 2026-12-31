@@ -1,44 +1,63 @@
 # intern-list-scraper-discord
 
-Checks a list of company job boards every hour and posts any new internship
-listings to a Discord channel through a webhook.
+Checks for new software internships every hour and posts them to a
+Discord channel through a webhook. Jobs at companies on your high profile
+list get bolded and colored gold so they stand out.
 
-It reads the public job board APIs that a lot of companies use, so there's
-no html scraping and nothing breaks when a careers page gets redesigned:
+## Where the jobs come from
 
-- Greenhouse (SpaceX, Anduril, Stripe, Waymo, Nintendo, Databricks, Robinhood, Figma)
-- Lever (Palantir)
-- Ashby (Ramp, Notion)
+- **Community internship lists**, which cover thousands of companies:
+  [SimplifyJobs/Summer2027-Internships](https://github.com/SimplifyJobs/Summer2027-Internships)
+  and [vanshb03/Summer2027-Internships](https://github.com/vanshb03/Summer2027-Internships).
+  Both publish their listings as a json file in the repo, which is what
+  gets read here.
+- **Company job boards** (Greenhouse, Lever, Ashby) for the companies you
+  care about most. The lists usually pick these up too, but checking the
+  board directly catches them sooner.
 
-## How it decides what to post
+Sites like Indeed and LinkedIn aren't included because their terms don't
+allow automated scraping.
 
-A job counts as an internship if the title has intern, internship or co-op
-in it, or if the board marks the employment type as an internship. It also
-has to have been posted in the last 24 hours (`max_age_hours` in
-`companies.toml`). Titles
-like "University Recruiter, Interns" get skipped since those are full time
-jobs about interns.
+The same job often shows up in more than one place. Those get merged by
+company and title, so each one is only posted once.
 
-Jobs that were already posted get remembered in `data/seen.json`. The very
-first run just saves everything that's currently open without posting it,
-otherwise the channel would get a couple hundred messages at once. After
-that only jobs that show up later get posted. If you do want the initial
-dump, run it once with `--post-existing`.
+## What gets posted
 
-## Adding a company
+A job is posted when all of these are true:
 
-Open `companies.toml` and add an entry. The token is the slug from the
-company's job board url:
+- It's an internship or co-op.
+- It's a software role: software engineering, full stack, frontend,
+  backend, mobile, devops/SRE, ML engineering, data engineering, embedded,
+  and so on. For the community lists, anything they file under "Software"
+  counts too.
+- It was posted in the last 24 hours (`max_age_hours` in `companies.toml`).
+- It hasn't been posted before.
 
-```toml
-[[company]]
-name = "Stripe"
-source = "greenhouse"   # greenhouse, lever or ashby
-token = "stripe"        # from boards.greenhouse.io/stripe
-```
+Each Discord message starts with a line like
+`New software internships: Ramp, **SpaceX**, Notion`, followed by a card
+per job with the title, company, location and link.
 
-You can also limit everything to certain locations with
-`locations = ["United States", "Remote"]` under `[settings]`.
+The very first run just saves everything that's currently open without
+posting it. After that only jobs that show up later get posted. If you do
+want the initial dump, run it once with `--post-existing`.
+
+## Changing what it looks for
+
+Everything is in `companies.toml`:
+
+- `high_profile` is the list of companies to highlight. Matching is by
+  whole word, so "Amazon" also catches "Amazon Web Services".
+- `[[company]]` entries add a company job board to check directly:
+
+  ```toml
+  [[company]]
+  name = "Stripe"
+  source = "greenhouse"   # greenhouse, lever or ashby
+  token = "stripe"        # from boards.greenhouse.io/stripe
+  ```
+
+- `locations = ["United States", "Remote"]` limits jobs to certain places.
+- `max_age_hours` changes how recent a posting has to be.
 
 ## Running it locally
 
@@ -65,9 +84,9 @@ actions cache between runs, so the bot never commits to the repo.
 
 ### Keeping it free
 
-- A normal run takes under a minute. GitHub rounds each run up to a full
-  minute, so hourly is about 720 minutes a month. Private repos get 2,000
-  free minutes a month on the free plan.
+- The repo is public, and Actions minutes are free with no monthly limit
+  for public repos. (On a private repo, hourly runs would use about 720 of
+  the 2,000 free minutes a month, since each run is rounded up to a minute.)
 - Every run has a hard time limit (5 minutes for the script, 8 for the
   whole job), so a hung request can't keep a run going.
 - Network calls retry a few times with short waits and then give up.

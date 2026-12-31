@@ -14,6 +14,30 @@ NOT_AN_INTERNSHIP = re.compile(
 )
 
 
+# software-ish roles. this is checked against the title, so it's
+# deliberately specific. plain "engineering intern" is left out because it
+# pulls in a lot of mechanical and test engineering
+SOFTWARE_ROLES = re.compile(
+    r"\b("
+    r"software|swe|sde|developer|programmer|computer science"
+    r"|full[- ]?stack|front[- ]?end|back[- ]?end|web|mobile|ios|android"
+    r"|devops|site reliability|sre"
+    r"|(platform|infrastructure|cloud|security|data|ml|ai|systems software) engineer(ing)?"
+    r"|machine learning|embedded software|firmware|game (dev|developer|programmer)"
+    r")\b",
+    re.IGNORECASE,
+)
+
+# the github lists already sort jobs, these categories are all software
+SOFTWARE_CATEGORIES = {"software", "software engineering"}
+
+
+def is_software_role(job: Job) -> bool:
+    if job.category and job.category.lower() in SOFTWARE_CATEGORIES:
+        return True
+    return bool(SOFTWARE_ROLES.search(job.title))
+
+
 def is_internship(job: Job) -> bool:
     if NOT_AN_INTERNSHIP.search(job.title):
         return False
@@ -59,5 +83,22 @@ def filter_jobs(
     locations = locations or []
     return [
         j for j in jobs
-        if is_internship(j) and matches_location(j, locations) and is_recent(j, max_age_hours, now)
+        if is_internship(j)
+        and is_software_role(j)
+        and matches_location(j, locations)
+        and is_recent(j, max_age_hours, now)
     ]
+
+
+def _simplify(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+
+
+def is_high_profile(company: str, names: list[str]) -> bool:
+    """True if the company matches one of the names in the high profile list.
+
+    Matches whole words, so "Apple" catches "Apple Inc." but not "Applied
+    Materials", and "Amazon" also catches "Amazon Web Services".
+    """
+    company = f" {_simplify(company)} "
+    return any(f" {_simplify(name)} " in company for name in names if name.strip())

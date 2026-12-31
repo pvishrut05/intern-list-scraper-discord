@@ -1,19 +1,52 @@
-# Companies to watch. Each one needs a source and the board token,
-# which is the slug in their job board url, for example
-#   boards.greenhouse.io/stripe       -> source = "greenhouse", token = "stripe"
-#   jobs.lever.co/palantir            -> source = "lever",      token = "palantir"
-#   jobs.ashbyhq.com/notion           -> source = "ashby",      token = "notion"
-
 [settings]
-# Leave this empty to get every location. Otherwise a job is kept only if
-# its location contains one of these strings (case doesn't matter).
-locations = []
-
 # Only post jobs that went up in the last this many hours. Each run already
 # skips anything it posted before, so this is just about ignoring old
 # listings. 24 gives some slack if a few hourly runs get skipped or fail.
 # Remove the line to post jobs of any age.
 max_age_hours = 24
+
+# Leave this empty to get every location. Otherwise a job is kept only if
+# its location contains one of these strings (case doesn't matter).
+locations = []
+
+# Jobs from these companies get bolded and colored gold in Discord. Matching
+# is by whole word, so "Amazon" also catches "Amazon Web Services" and
+# "JPMorgan" catches "JPMorgan Chase & Co."
+high_profile = [
+    "SpaceX",
+    "Anduril",
+    "Stripe",
+    "Waymo",
+    "Nintendo",
+    "Microsoft",
+    "NVIDIA",
+    "Amazon",
+    "JPMorgan",
+    "Apple",
+]
+
+
+# Shared internship lists. These cover thousands of companies, and are where
+# most of the jobs come from. Both are community run github repos that
+# publish their listings as a json file.
+
+[[list]]
+name = "Simplify"
+source = "github_list"
+url = "https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json"
+
+[[list]]
+name = "vanshb03"
+source = "github_list"
+url = "https://raw.githubusercontent.com/vanshb03/Summer2027-Internships/dev/.github/scripts/listings.json"
+
+
+# Company job boards, checked directly. The lists above usually pick these
+# up too, but sometimes hours later, so it's worth watching the companies
+# you care about most here. The token is the slug in their job board url:
+#   boards.greenhouse.io/stripe       -> source = "greenhouse", token = "stripe"
+#   jobs.lever.co/palantir            -> source = "lever",      token = "palantir"
+#   jobs.ashbyhq.com/notion           -> source = "ashby",      token = "notion"
 
 [[company]]
 name = "SpaceX"
@@ -39,33 +72,3 @@ token = "waymo"
 name = "Nintendo"
 source = "greenhouse"
 token = "nintendo"
-
-[[company]]
-name = "Databricks"
-source = "greenhouse"
-token = "databricks"
-
-[[company]]
-name = "Robinhood"
-source = "greenhouse"
-token = "robinhood"
-
-[[company]]
-name = "Figma"
-source = "greenhouse"
-token = "figma"
-
-[[company]]
-name = "Palantir"
-source = "lever"
-token = "palantir"
-
-[[company]]
-name = "Ramp"
-source = "ashby"
-token = "ramp"
-
-[[company]]
-name = "Notion"
-source = "ashby"
-token = "notion"

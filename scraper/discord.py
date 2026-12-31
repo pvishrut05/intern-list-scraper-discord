@@ -1,3 +1,4 @@
+import re
 import time
 
 import requests
@@ -7,22 +8,41 @@ from .models import Job
 # discord allows up to 10 embeds in a single webhook message
 EMBEDS_PER_MESSAGE = 10
 EMBED_COLOR = 0x5865F2
+# gold, so the companies on your high profile list stand out
+HIGH_PROFILE_COLOR = 0xF1C40F
 
 
 def build_embed(job: Job) -> dict:
+    company = f"**{escape(job.company)}** (high profile)" if job.high_profile else escape(job.company)
     embed = {
-        # discord cuts embed titles off at 256 characters, and errors if you go over
+        # discord errors on embed titles over 256 characters and field values over 1024
         "title": job.title[:256],
         "url": job.url,
-        "color": EMBED_COLOR,
+        "color": HIGH_PROFILE_COLOR if job.high_profile else EMBED_COLOR,
         "fields": [
-            {"name": "Company", "value": job.company, "inline": True},
-            {"name": "Location", "value": job.location or "Not listed", "inline": True},
+            {"name": "Company", "value": company[:1024], "inline": True},
+            {"name": "Location", "value": (job.location or "Not listed")[:1024], "inline": True},
         ],
     }
     if job.posted:
         embed["footer"] = {"text": f"Posted {job.posted[:10]}"}
     return embed
+
+
+def escape(text: str) -> str:
+    # company names with * or _ in them would otherwise mess up the formatting
+    return re.sub(r"([*_~`|>\\])", r"\\\1", text)
+
+
+def summary_line(jobs: list[Job]) -> str:
+    """The text above the embeds, e.g. "New internships: Ramp, **SpaceX**, Notion".
+    High profile companies are bolded so they're easy to spot at a glance."""
+    names = []
+    for j in jobs:
+        name = f"**{escape(j.company)}**" if j.high_profile else escape(j.company)
+        if name not in names:
+            names.append(name)
+    return ("New software internships: " + ", ".join(names))[:2000]
 
 
 def chunks(items, size):
@@ -58,6 +78,9 @@ class DiscordPoster:
         for batch in chunks(jobs, EMBEDS_PER_MESSAGE):
             self.send({
                 "username": self.username,
+                "content": summary_line(batch),
+                # don't let a company name like "@everyone" ping the channel
+                "allowed_mentions": {"parse": []},
                 "embeds": [build_embed(j) for j in batch],
             })
             yield batch
