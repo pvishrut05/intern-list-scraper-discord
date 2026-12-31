@@ -15,6 +15,8 @@ def fetch(company) -> list[Job]:
             title=item.get("title", "").strip(),
             location=(item.get("location") or {}).get("name", ""),
             url=item.get("absolute_url", ""),
-            posted=item.get("first_published") or item.get("updated_at"),
+            # updated_at changes whenever a recruiter edits the post, so it would
+            # make old jobs look new. first_published is when it actually went up
+            posted=item.get("first_published"),
         ))
     return jobs

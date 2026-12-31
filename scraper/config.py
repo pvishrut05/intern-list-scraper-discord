@@ -14,6 +14,7 @@ class Company:
 class Config:
     companies: list[Company]
     locations: list[str] = field(default_factory=list)
+    max_age_hours: float | None = None
 
 
 def load_config(path: str | Path = "companies.toml") -> Config:
@@ -29,4 +30,8 @@ def load_config(path: str | Path = "companies.toml") -> Config:
             raise ValueError(f"company entry {entry} is missing {', '.join(missing)}")
         companies.append(Company(entry["name"], entry["source"].lower(), entry["token"]))
 
-    return Config(companies=companies, locations=settings.get("locations", []))
+    return Config(
+        companies=companies,
+        locations=settings.get("locations", []),
+        max_age_hours=settings.get("max_age_hours"),
+    )

@@ -52,3 +52,19 @@ def test_filter_jobs_combines_both():
     kept = filter_jobs(jobs, ["TX"])
     assert len(kept) == 1
     assert kept[0].location == "Austin, TX"
+
+
+def test_recent_filter():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 30, 12, 0, tzinfo=timezone.utc)
+    fresh = job("SWE Intern")
+    fresh.posted = "2026-12-30T01:00:00-05:00"
+    old = job("SWE Intern")
+    old.posted = "2026-11-11T09:00:00.000Z"
+    undated = job("SWE Intern")
+
+    kept = filter_jobs([fresh, old, undated], max_age_hours=24, now=now)
+    assert kept == [fresh, undated]
+    # no limit set means everything stays
+    assert len(filter_jobs([fresh, old], now=now)) == 2

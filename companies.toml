@@ -9,6 +9,12 @@
 # its location contains one of these strings (case doesn't matter).
 locations = []
 
+# Only post jobs that went up in the last this many hours. Each run already
+# skips anything it posted before, so this is just about ignoring old
+# listings. 24 gives some slack if a few hourly runs get skipped or fail.
+# Remove the line to post jobs of any age.
+max_age_hours = 24
+
 [[company]]
 name = "SpaceX"
 source = "greenhouse"

@@ -13,7 +13,9 @@ no html scraping and nothing breaks when a careers page gets redesigned:
 ## How it decides what to post
 
 A job counts as an internship if the title has intern, internship or co-op
-in it, or if the board marks the employment type as an internship. Titles
+in it, or if the board marks the employment type as an internship. It also
+has to have been posted in the last 24 hours (`max_age_hours` in
+`companies.toml`). Titles
 like "University Recruiter, Interns" get skipped since those are full time
 jobs about interns.
 

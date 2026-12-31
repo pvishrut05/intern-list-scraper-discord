@@ -8,7 +8,5 @@ venv/
 # local state, the github action keeps its own copy in the cache
 data/seen.json
 
-# keep claude stuff out of the repo
-CLAUDE.md
-.claude/
+# local editor and tool files
 .DS_Store

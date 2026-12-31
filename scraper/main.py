@@ -35,8 +35,8 @@ def collect(config):
             failures += 1
             log.warning("couldn't fetch %s (%s): %s", company.name, company.source, e)
             continue
-        interns = filter_jobs(jobs, config.locations)
-        log.info("%-12s %4d jobs, %3d internships", company.name, len(jobs), len(interns))
+        interns = filter_jobs(jobs, config.locations, config.max_age_hours)
+        log.info("%-12s %4d jobs, %3d recent internships", company.name, len(jobs), len(interns))
         found.extend(interns)
     return found, failures
 
@@ -67,7 +67,9 @@ def main(argv=None):
     # the same job can show up twice if a company is listed twice in the config
     unique = {j.key: j for j in jobs}
     new_jobs = [j for k, j in unique.items() if k not in store]
-    log.info("%d internships total, %d new", len(unique), len(new_jobs))
+    if config.max_age_hours:
+        log.info("only counting jobs posted in the last %g hours", config.max_age_hours)
+    log.info("%d recent internships, %d new", len(unique), len(new_jobs))
 
     if args.dry_run:
         for j in new_jobs:
