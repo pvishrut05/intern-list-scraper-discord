@@ -1,0 +1,65 @@
+# Companies to watch. Each one needs a source and the board token,
+# which is the slug in their job board url, for example
+#   boards.greenhouse.io/stripe       -> source = "greenhouse", token = "stripe"
+#   jobs.lever.co/palantir            -> source = "lever",      token = "palantir"
+#   jobs.ashbyhq.com/notion           -> source = "ashby",      token = "notion"
+
+[settings]
+# Leave this empty to get every location. Otherwise a job is kept only if
+# its location contains one of these strings (case doesn't matter).
+locations = []
+
+[[company]]
+name = "SpaceX"
+source = "greenhouse"
+token = "spacex"
+
+[[company]]
+name = "Anduril"
+source = "greenhouse"
+token = "andurilindustries"
+
+[[company]]
+name = "Stripe"
+source = "greenhouse"
+token = "stripe"
+
+[[company]]
+name = "Waymo"
+source = "greenhouse"
+token = "waymo"
+
+[[company]]
+name = "Nintendo"
+source = "greenhouse"
+token = "nintendo"
+
+[[company]]
+name = "Databricks"
+source = "greenhouse"
+token = "databricks"
+
+[[company]]
+name = "Robinhood"
+source = "greenhouse"
+token = "robinhood"
+
+[[company]]
+name = "Figma"
+source = "greenhouse"
+token = "figma"
+
+[[company]]
+name = "Palantir"
+source = "lever"
+token = "palantir"
+
+[[company]]
+name = "Ramp"
+source = "ashby"
+token = "ramp"
+
+[[company]]
+name = "Notion"
+source = "ashby"
+token = "notion"
