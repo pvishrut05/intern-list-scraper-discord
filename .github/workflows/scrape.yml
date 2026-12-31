@@ -1,0 +1,61 @@
+name: Post new internships
+
+on:
+  schedule:
+    # every hour at :17. github's scheduler is busiest at the top of the
+    # hour so an odd minute tends to start closer to on time
+    - cron: "17 * * * *"
+  # lets you kick off a run by hand from the actions tab
+  workflow_dispatch:
+    inputs:
+      post_existing:
+        description: "First run only: post everything that's open right now"
+        type: boolean
+        default: false
+
+# never let two runs overlap, they'd both post the same jobs
+concurrency:
+  group: scrape
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # the list of jobs we've already posted lives in the actions cache
+      # instead of the repo, so the bot never has to commit anything
+      - name: Restore seen jobs
+        uses: actions/cache/restore@v4
+        with:
+          path: data/seen.json
+          key: seen-jobs-${{ github.run_id }}
+          restore-keys: seen-jobs-
+
+      - name: Find and post internships
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          if [ "${{ inputs.post_existing }}" = "true" ]; then
+            python -m scraper --post-existing
+          else
+            python -m scraper
+          fi
+
+      # save even if posting failed halfway, so the jobs that did go out
+      # don't get posted again next time
+      - name: Save seen jobs
+        if: always() && hashFiles('data/seen.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/seen.json
+          key: seen-jobs-${{ github.run_id }}
