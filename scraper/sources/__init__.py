@@ -1,7 +1,8 @@
-from . import greenhouse
+from . import greenhouse, lever
 
 FETCHERS = {
     "greenhouse": greenhouse.fetch,
+    "lever": lever.fetch,
 }
 
 
