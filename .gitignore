@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.pytest_cache/
+
+# local state, the github action keeps its own copy in the cache
+data/seen.json
+
+# keep claude stuff out of the repo
+CLAUDE.md
+.claude/
+.DS_Store
