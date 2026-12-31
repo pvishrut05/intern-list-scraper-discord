@@ -45,13 +45,24 @@ def main(argv=None):
     args = parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
-    config = load_config(args.config)
+    try:
+        config = load_config(args.config)
+    except (OSError, ValueError) as e:
+        log.error("couldn't read %s: %s", args.config, e)
+        return 1
+    if not config.companies:
+        log.error("no companies in %s, nothing to do", args.config)
+        return 1
+
     store = SeenStore(args.state)
     jobs, failures = collect(config)
 
     if failures == len(config.companies):
         log.error("every company failed, something is probably wrong with the network")
         return 1
+    if failures:
+        # still post what we got, but show a warning on the run in github
+        print(f"::warning::{failures} of {len(config.companies)} companies couldn't be fetched, check the log")
 
     # the same job can show up twice if a company is listed twice in the config
     unique = {j.key: j for j in jobs}

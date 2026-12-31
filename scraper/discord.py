@@ -42,11 +42,15 @@ class DiscordPoster:
             if resp.status_code == 429:
                 # rate limited, discord tells us how long to wait
                 wait = resp.json().get("retry_after", 2)
-                time.sleep(float(wait) + 0.5)
+                time.sleep(min(float(wait), 30) + 0.5)
+                continue
+            if resp.status_code >= 500:
+                # discord having a moment, wait a bit and try again
+                time.sleep(3)
                 continue
             resp.raise_for_status()
             return
-        raise RuntimeError("discord kept rate limiting us, giving up for this run")
+        raise RuntimeError("discord kept failing or rate limiting us, giving up for this run")
 
     def post_jobs(self, jobs: list[Job]):
         """Posts the jobs in batches. Yields each batch after it goes through

@@ -61,6 +61,20 @@ Tests: `python -m pytest`
 secret called `DISCORD_WEBHOOK_URL`. The seen jobs file is kept in the
 actions cache between runs, so the bot never commits to the repo.
 
-One thing to know: github deletes caches that haven't been used in 7 days.
+### Keeping it free
+
+- A normal run takes under a minute. GitHub rounds each run up to a full
+  minute, so hourly is about 720 minutes a month. Private repos get 2,000
+  free minutes a month on the free plan.
+- Every run has a hard time limit (5 minutes for the script, 8 for the
+  whole job), so a hung request can't keep a run going.
+- Network calls retry a few times with short waits and then give up.
+- If the job fails 3 runs in a row, the workflow turns its own schedule off
+  and posts a note in the Discord channel. Fix whatever broke, then go to
+  Actions > Post new internships > "Enable workflow" to turn it back on.
+- If one company's board is down, the rest still get posted and the run
+  shows a warning. It only counts as a failure if every board fails.
+
+Another thing to know: github deletes caches that haven't been used in 7 days.
 That only matters if the workflow stops running for a week, and if it
 happens the next run just acts like a first run again (saves, doesn't post).

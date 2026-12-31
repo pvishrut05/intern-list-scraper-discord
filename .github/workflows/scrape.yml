@@ -18,10 +18,18 @@ concurrency:
   group: scrape
   cancel-in-progress: false
 
+# only what it needs. actions: write is so it can turn its own schedule
+# off if it keeps failing (see the last step)
+permissions:
+  contents: read
+  actions: write
+
 jobs:
   scrape:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # a normal run takes under a minute. this is just a hard cap so a hung
+    # run can never sit there eating minutes
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
 
@@ -42,6 +50,8 @@ jobs:
           restore-keys: seen-jobs-
 
       - name: Find and post internships
+        # kill it well before the job limit so the steps below still run
+        timeout-minutes: 5
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
@@ -59,3 +69,31 @@ jobs:
         with:
           path: data/seen.json
           key: seen-jobs-${{ github.run_id }}
+
+      # if this is the third failed run in a row, stop the hourly schedule so
+      # a broken setup doesn't keep running (and using minutes) forever.
+      # turn it back on from the actions tab once it's fixed
+      - name: Stop the schedule after repeated failures
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          MAX_FAILURES_IN_A_ROW: 3
+        run: |
+          # this run already failed, so look at the ones just before it.
+          # the current run is still in progress so it isn't in this list
+          needed=$((MAX_FAILURES_IN_A_ROW - 1))
+          earlier=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow scrape.yml \
+            --status completed --limit "$needed" --json conclusion \
+            --jq '[.[] | select(.conclusion == "failure")] | length')
+          echo "failed runs right before this one: $earlier"
+
+          if [ "$earlier" -ge "$needed" ]; then
+            gh workflow disable scrape.yml --repo "$GITHUB_REPOSITORY"
+            echo "::error::failed $MAX_FAILURES_IN_A_ROW times in a row, the schedule is now turned off"
+            if [ -n "$DISCORD_WEBHOOK_URL" ]; then
+              curl -sS -H "Content-Type: application/json" \
+                -d "{\"username\": \"Intern Finder\", \"content\": \"The internship scraper failed $MAX_FAILURES_IN_A_ROW runs in a row, so its schedule has been turned off. Check the Actions tab on GitHub, then re-enable the workflow once it's fixed.\"}" \
+                "$DISCORD_WEBHOOK_URL" || true
+            fi
+          fi

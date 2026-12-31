@@ -52,3 +52,17 @@ def test_post_existing_flag(tmp_path, monkeypatch):
     FakePoster.sent = []
     run(tmp_path, monkeypatch, fake_jobs("SWE Intern"), "--post-existing")
     assert len(FakePoster.sent) == 1
+
+
+def test_missing_config_fails_cleanly(tmp_path):
+    assert runner.main(["--config", str(tmp_path / "nope.toml"), "--dry-run"]) == 1
+
+
+def test_all_companies_failing_is_an_error(tmp_path, monkeypatch):
+    def boom(company):
+        raise ConnectionError("no network")
+
+    cfg = tmp_path / "companies.toml"
+    cfg.write_text(CONFIG)
+    monkeypatch.setattr(runner, "fetch_jobs", boom)
+    assert runner.main(["--config", str(cfg), "--state", str(tmp_path / "seen.json")]) == 1
