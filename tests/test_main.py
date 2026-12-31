@@ -1,0 +1,54 @@
+from scraper import main as runner
+from scraper.models import Job
+from scraper.store import SeenStore
+
+CONFIG = """
+[[company]]
+name = "Acme"
+source = "greenhouse"
+token = "acme"
+"""
+
+
+def fake_jobs(*titles):
+    return [Job("greenhouse", "Acme", str(i), t, "Remote", f"https://example.com/{i}") for i, t in enumerate(titles)]
+
+
+class FakePoster:
+    sent = []
+
+    def __init__(self, url):
+        pass
+
+    def post_jobs(self, jobs):
+        FakePoster.sent.extend(jobs)
+        yield jobs
+
+
+def run(tmp_path, monkeypatch, jobs, *extra):
+    cfg = tmp_path / "companies.toml"
+    cfg.write_text(CONFIG)
+    monkeypatch.setattr(runner, "fetch_jobs", lambda company: jobs)
+    monkeypatch.setattr(runner, "DiscordPoster", FakePoster)
+    monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://discord.invalid/webhook")
+    return runner.main(["--config", str(cfg), "--state", str(tmp_path / "seen.json"), *extra])
+
+
+def test_first_run_saves_without_posting(tmp_path, monkeypatch):
+    FakePoster.sent = []
+    assert run(tmp_path, monkeypatch, fake_jobs("SWE Intern", "Staff Engineer")) == 0
+    assert FakePoster.sent == []
+    assert len(SeenStore(tmp_path / "seen.json")) == 1
+
+
+def test_second_run_posts_only_new_jobs(tmp_path, monkeypatch):
+    FakePoster.sent = []
+    run(tmp_path, monkeypatch, fake_jobs("SWE Intern"))
+    run(tmp_path, monkeypatch, fake_jobs("SWE Intern", "Data Intern"))
+    assert [j.title for j in FakePoster.sent] == ["Data Intern"]
+
+
+def test_post_existing_flag(tmp_path, monkeypatch):
+    FakePoster.sent = []
+    run(tmp_path, monkeypatch, fake_jobs("SWE Intern"), "--post-existing")
+    assert len(FakePoster.sent) == 1
